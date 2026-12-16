@@ -1,5 +1,23 @@
 # React + TypeScript + Vite
 
+## Run with Docker
+
+Build and start the production frontend:
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). To change the host port or
+frontend build settings, set `PORT`, `VITE_API_BASE_URL`, or `VITE_TENANT_ID`
+before running Compose. For example:
+
+```sh
+VITE_API_BASE_URL=https://api.example.com PORT=3000 docker compose up --build
+```
+
+Vite embeds these values during the image build, so rebuild after changing them.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
