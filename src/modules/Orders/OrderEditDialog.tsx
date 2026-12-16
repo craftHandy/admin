@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import type { ApiResponse } from "@/utils/interface";
 import type { Order, OrderDetail, OrderStatus } from "./order-types";
 
-const ORDER_STATUSES: OrderStatus[] = ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"];
+const ORDER_STATUSES: OrderStatus[] = ["PENDING_PAYMENT", "PENDING", "PAID", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
 
 type EditableOrder = Pick<Order, "id" | "status"> & { trackingNumber?: string | null };
 

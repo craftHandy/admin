@@ -280,3 +280,79 @@ export function FormCheckbox<
         />
     );
 }
+
+type FormSwitchProps<
+    TFieldValues extends FieldValues = FieldValues,
+    TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+> = CommonFieldProps<TFieldValues, TName> & {
+    onValueChange?: (checked: boolean) => void;
+};
+
+export function FormSwitch<
+    TFieldValues extends FieldValues = FieldValues,
+    TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+>({
+    control,
+    name,
+    label,
+    rules,
+    className,
+    description,
+    disabled,
+    onValueChange,
+}: FormSwitchProps<TFieldValues, TName>) {
+    const id = `switch-${String(name)}`;
+
+    return (
+        <Controller
+            name={name}
+            control={control}
+            rules={rules}
+            render={({ field, fieldState }) => (
+                <div className={cn("flex items-start gap-3", className)}>
+                    <button
+                        id={id}
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(field.value)}
+                        aria-describedby={description || fieldState.error ? `${id}-details` : undefined}
+                        disabled={disabled}
+                        onClick={() => {
+                            const checked = !Boolean(field.value);
+                            field.onChange(checked);
+                            onValueChange?.(checked);
+                        }}
+                        onBlur={field.onBlur}
+                        className={cn(
+                            "relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                            Boolean(field.value) ? "bg-primary" : "bg-muted",
+                            fieldState.error && "ring-1 ring-destructive"
+                        )}
+                    >
+                        <span
+                            className={cn(
+                                "pointer-events-none block size-4 rounded-full bg-background shadow-sm transition-transform",
+                                Boolean(field.value) ? "translate-x-4" : "translate-x-0"
+                            )}
+                        />
+                    </button>
+                    <div className="space-y-1">
+                        {label ? (
+                            <label htmlFor={id} className="cursor-pointer select-none text-sm font-medium text-foreground">
+                                {label}
+                            </label>
+                        ) : null}
+                        {description || fieldState.error ? (
+                            <div id={`${id}-details`}>
+                                {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+                                {fieldState.error ? (
+                                    <p className="text-xs text-destructive">{fieldState.error.message}</p>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            )}
+        />
+    );
+}

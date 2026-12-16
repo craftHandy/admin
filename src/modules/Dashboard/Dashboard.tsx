@@ -26,8 +26,7 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 import {
-  BarChart,
-  Bar,
+
   XAxis,
   YAxis,
   CartesianGrid,
@@ -350,35 +349,31 @@ const Dashboard = () => {
 
       {/* Bottom Row: Top Products + Recent Orders */}
       <div className="grid gap-4 lg:grid-cols-7">
-        {/* Top Products Bar Chart */}
+        {/* Best Selling Products Table */}
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Top Selling Products</CardTitle>
-            <CardDescription>Best performing products by sales</CardDescription>
+            <CardTitle>Best Selling Products</CardTitle>
+            <CardDescription>Top products by revenue</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={topProducts}
-                  layout="vertical"
-                  margin={{ left: 20 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    width={140}
-                  />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="sales" name="Sales" fill="hsl(var(--chart-3))" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead className="text-right">Units sold</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {topProducts.map((product) => (
+                  <TableRow key={product.name}>
+                    <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">{product.sales.toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">₹{product.revenue.toLocaleString("en-IN")}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
 

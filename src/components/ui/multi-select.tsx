@@ -150,22 +150,18 @@ export function MultiSelect<
           type="button"
           disabled={disabled}
           className={cn(
-            "flex h-10 w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm",
+            "flex min-h-10 w-full flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm",
             "focus:outline-none focus:ring-2 focus:ring-ring",
             disabled &&
               "cursor-not-allowed opacity-60",
             className
           )}
         >
-          <span
-            className={cn(
-              selected.length === 0 &&
-                "text-muted-foreground"
-            )}
-          >
-            {selected.length > 0
-              ? `${selected.length} selected`
-              : placeholder}
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-left">
+            {selected.length === 0 ? <span className="text-muted-foreground">{placeholder}</span> : selected.map((value) => {
+              const option = options.find((item) => item.value === value);
+              return <span key={String(value)} className="max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground">{option?.label ?? value}</span>;
+            })}
           </span>
 
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
