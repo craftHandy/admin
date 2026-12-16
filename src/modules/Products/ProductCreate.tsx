@@ -15,7 +15,7 @@ import {
   Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FormCheckbox, FormInput, FormSelect, FormTextarea } from "@/components/ui/form-controls";
+import {  FormInput, FormSelect, FormSwitch, FormTextarea } from "@/components/ui/form-controls";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ProductImageUpload } from "@/modules/Products/ProductImageUpload";
 import { useCategoryQuery } from "@/shared/api/query";
@@ -305,11 +305,12 @@ console.log(watch('materialIds'))
                   placeholder="0"
                 />
 
-                <FormCheckbox
-                  control={control}
-                  name="featured"
-                  label="Feature on Home Page"
-                  className="pt-2 border-t border-border/60"
+
+                <FormSwitch
+                name="featured"
+                label="Featured Product"
+                control={control}
+
                 />
               </div>
             </div>

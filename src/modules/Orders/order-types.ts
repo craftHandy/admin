@@ -12,7 +12,7 @@ export interface Order {
   gatewayOrderId: string | null;
 }
 
-export type OrderStatus = "PENDING" | "CONFIRMED" | "DELIVERED" | "CANCELLED";
+export type OrderStatus = "PENDING_PAYMENT" | "PENDING" | "PAID" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
 export interface OrderItem { id: number; productId: number; productName: string; productSlug: string; unitPrice: number; quantity: number; totalPrice: number; imageUrl: string | null; }
 export interface ShippingAddress { fullName: string; mobileNo: string; addressLine1: string; addressLine2: string | null; city: string; state: string; country: string; postalCode: string; }
 export interface PaymentDetail { gateway: string; gatewayOrderId: string | null; gatewayPaymentId: string | null; amount: number; currency: string; status: string; paymentMethod: string | null; }
