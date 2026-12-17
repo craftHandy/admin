@@ -145,7 +145,10 @@ const Dashboard = () => {
   const [year, setYear] = useState(currentYear);
   const { data: stats } = useQuery<DashboardStats>({
     queryKey: ["dashboard", "stats"],
-    queryFn: async () => (await api.get("/api/v1/admin/dashboard/summary")).data,
+    queryFn: async () => {
+      const response = (await api.get("/api/v1/admin/dashboard/summary")).data;
+      return response.data as DashboardStats;
+    },
   });
   const { data: revenueResponse, isLoading: isRevenueLoading, isError: isRevenueError } = useQuery<RevenueMonth[]>({
     queryKey: ["dashboard", "revenue-overview", year],
