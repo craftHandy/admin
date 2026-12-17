@@ -19,130 +19,79 @@ import {
   Package,
   ShoppingCart,
   DollarSign,
-  Users,
-  TrendingUp,
-  TrendingDown,
-  ArrowUpRight,
-  ArrowDownRight,
+  Clock3,
 } from "lucide-react";
 import {
-
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   PieChart,
   Pie,
   Cell,
   Legend,
 } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import type { ApiPaginatedResponse } from "@/utils/interface";
+import type { Order } from "@/modules/Orders/order-types";
 
-// ─── Static Data ────────────────────────────────────────────────────────────
+interface DashboardStats {
+  totalRevenue: number;
+  totalOrders: number;
+  totalProducts: number;
+  pendingOrders: number;
+}
 
-const revenueData = [
-  { month: "Jan", revenue: 45000, orders: 120 },
-  { month: "Feb", revenue: 52000, orders: 145 },
-  { month: "Mar", revenue: 48000, orders: 132 },
-  { month: "Apr", revenue: 61000, orders: 168 },
-  { month: "May", revenue: 55000, orders: 155 },
-  { month: "Jun", revenue: 67000, orders: 180 },
-  { month: "Jul", revenue: 72000, orders: 195 },
-  { month: "Aug", revenue: 68000, orders: 178 },
-  { month: "Sep", revenue: 75000, orders: 210 },
-  { month: "Oct", revenue: 82000, orders: 225 },
-  { month: "Nov", revenue: 78000, orders: 200 },
-  { month: "Dec", revenue: 95000, orders: 260 },
-];
+interface RevenueMonth {
+  month: string;
+  revenue: number;
+  orders: number;
+}
 
-const orderStatusData = [
-  { name: "Delivered", value: 420, color: "#22c55e" },
-  { name: "Processing", value: 85, color: "#3b82f6" },
-  { name: "Shipped", value: 62, color: "#f59e0b" },
-  { name: "Cancelled", value: 28, color: "#ef4444" },
-];
+interface OrderStatus {
+  name: string;
+  value: number;
+  color: string;
+}
 
-const topProducts = [
-  { name: "Handwoven Silk Saree", sales: 234, revenue: 468000 },
-  { name: "Brass Decorative Vase", sales: 189, revenue: 283500 },
-  { name: "Wooden Carved Elephant", sales: 156, revenue: 187200 },
-  { name: "Terracotta Tea Set", sales: 142, revenue: 213000 },
-  { name: "Bamboo Wall Hanging", sales: 128, revenue: 115200 },
-];
+interface BestSellingProduct {
+  name: string;
+  sales: number;
+  revenue: number;
+}
 
-const recentOrders = [
-  {
-    id: "#ORD-7841",
-    customer: "Anita Sharma",
-    email: "anita.sharma@email.com",
-    product: "Handwoven Silk Saree",
-    amount: 2499,
-    status: "Delivered",
-    date: "2026-07-24",
-  },
-  {
-    id: "#ORD-7840",
-    customer: "Rajesh Kumar",
-    email: "rajesh.k@email.com",
-    product: "Brass Decorative Vase",
-    amount: 1899,
-    status: "Processing",
-    date: "2026-07-24",
-  },
-  {
-    id: "#ORD-7839",
-    customer: "Priya Patel",
-    email: "priya.p@email.com",
-    product: "Wooden Carved Elephant",
-    amount: 1499,
-    status: "Shipped",
-    date: "2026-07-23",
-  },
-  {
-    id: "#ORD-7838",
-    customer: "Vikram Singh",
-    email: "vikram.s@email.com",
-    product: "Terracotta Tea Set",
-    amount: 1799,
-    status: "Delivered",
-    date: "2026-07-23",
-  },
-  {
-    id: "#ORD-7837",
-    customer: "Meera Joshi",
-    email: "meera.j@email.com",
-    product: "Bamboo Wall Hanging",
-    amount: 899,
-    status: "Cancelled",
-    date: "2026-07-22",
-  },
-  {
-    id: "#ORD-7836",
-    customer: "Arun Verma",
-    email: "arun.v@email.com",
-    product: "Handwoven Silk Saree",
-    amount: 2499,
-    status: "Processing",
-    date: "2026-07-22",
-  },
-  {
-    id: "#ORD-7835",
-    customer: "Sunita Reddy",
-    email: "sunita.r@email.com",
-    product: "Brass Decorative Vase",
-    amount: 1899,
-    status: "Delivered",
-    date: "2026-07-21",
-  },
-];
+function asArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object") {
+    const response = value as Record<string, unknown>;
+    for (const key of ["data", "content", "items", "result"]) {
+      if (response[key] !== undefined) return asArray<T>(response[key]);
+    }
+  }
+  return [];
+}
 
-const statusColorMap: Record<string, "success" | "warning" | "default" | "destructive" | "secondary" | "outline"> = {
-  Delivered: "success",
-  Processing: "warning",
-  Shipped: "default",
-  Cancelled: "destructive",
+const formatStatus = (status: string) => status?.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "—";
+
+const getStatusVariant = (status: string): "success" | "warning" | "default" | "destructive" | "secondary" | "outline" => {
+  const normalized = status?.toUpperCase();
+  if (["DELIVERED", "PAID", "COMPLETED", "SUCCESS"].includes(normalized)) return "success";
+  if (["PENDING", "PENDING_PAYMENT", "PROCESSING"].includes(normalized)) return "warning";
+  if (["CANCELLED", "FAILED", "REFUNDED"].includes(normalized)) return "destructive";
+  return "default";
+};
+
+const formatAmount = (amount: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(amount);
+  } catch {
+    return `${currency} ${amount.toLocaleString("en-IN")}`;
+  }
 };
 
 // ─── Stat Card ──────────────────────────────────────────────────────────────
@@ -150,17 +99,10 @@ const statusColorMap: Record<string, "success" | "warning" | "default" | "destru
 interface StatCardProps {
   title: string;
   value: string;
-  change: string;
-  trend: "up" | "down";
   icon: React.ReactNode;
 }
 
-function StatCard({ title, value, change, trend, icon }: StatCardProps) {
-  const TrendIcon = trend === "up" ? TrendingUp : TrendingDown;
-  const ArrowIcon = trend === "up" ? ArrowUpRight : ArrowDownRight;
-  const trendColor = trend === "up" ? "text-emerald-600" : "text-red-600";
-  const trendBg = trend === "up" ? "bg-emerald-50 dark:bg-emerald-950/30" : "bg-red-50 dark:bg-red-950/30";
-
+function StatCard({ title, value, icon }: StatCardProps) {
   return (
     <Card>
       <CardContent className="p-6">
@@ -168,11 +110,6 @@ function StatCard({ title, value, change, trend, icon }: StatCardProps) {
           <div className="space-y-2">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
             <p className="text-3xl font-bold tracking-tight">{value}</p>
-            <div className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${trendBg} ${trendColor}`}>
-              <TrendIcon className="h-3 w-3" />
-              <span>{change}</span>
-              <ArrowIcon className="h-3 w-3" />
-            </div>
           </div>
           <div className="rounded-lg bg-primary/10 p-3 text-primary">
             {icon}
@@ -204,8 +141,38 @@ function ChartTooltip({ active, payload, label }: any) {
 // ─── Dashboard Component ────────────────────────────────────────────────────
 
 const Dashboard = () => {
-  const totalRevenue = revenueData.reduce((sum, d) => sum + d.revenue, 0);
-  const totalOrders = revenueData.reduce((sum, d) => sum + d.orders, 0);
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = useState(currentYear);
+  const { data: stats } = useQuery<DashboardStats>({
+    queryKey: ["dashboard", "stats"],
+    queryFn: async () => (await api.get("/api/v1/admin/dashboard/summary")).data,
+  });
+  const { data: revenueResponse, isLoading: isRevenueLoading, isError: isRevenueError } = useQuery<RevenueMonth[]>({
+    queryKey: ["dashboard", "revenue-overview", year],
+    queryFn: async () => asArray<RevenueMonth>((await api.get("/api/v1/admin/dashboard/revenue-overview", { params: { year } })).data),
+  });
+  const { data: orderStatusResponse, isLoading: isOrderStatusLoading, isError: isOrderStatusError } = useQuery<OrderStatus[]>({
+    queryKey: ["dashboard", "order-status"],
+    queryFn: async () => asArray<OrderStatus>((await api.get("/api/v1/admin/dashboard/order-status")).data),
+  });
+  const { data: productsResponse, isLoading: isTopProductsLoading, isError: isTopProductsError } = useQuery<BestSellingProduct[]>({
+    queryKey: ["dashboard", "best-selling-products"],
+    queryFn: async () => asArray<BestSellingProduct>((await api.get("/api/v1/admin/dashboard/best-selling-products")).data),
+  });
+  const { data: recentOrdersData, isLoading: isRecentOrdersLoading, isError: isRecentOrdersError } = useQuery<ApiPaginatedResponse<Order[]>>({
+    queryKey: ["orders", 0, 5, ""],
+    queryFn: async () => {
+      const response = await api.get("/api/v1/admin/orders/list", {
+        params: { page: 0, size: 5, search: "" },
+      });
+      return response.data;
+    },
+  });
+
+  const revenueData = asArray<RevenueMonth>(revenueResponse);
+  const orderStatusData = asArray<OrderStatus>(orderStatusResponse);
+  const topProducts = asArray<BestSellingProduct>(productsResponse);
+  const recentOrders = recentOrdersData?.data?.content ?? [];
 
   return (
     <div className="space-y-6">
@@ -221,46 +188,55 @@ const Dashboard = () => {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Revenue"
-          value={`₹${(totalRevenue / 100000).toFixed(1)}L`}
-          change="12.5% from last month"
-          trend="up"
+          value={`₹${(stats?.totalRevenue ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
           icon={<DollarSign className="h-5 w-5" />}
         />
         <StatCard
           title="Total Orders"
-          value={totalOrders.toLocaleString()}
-          change="8.2% from last month"
-          trend="up"
+          value={(stats?.totalOrders ?? 0).toLocaleString("en-IN")}
           icon={<ShoppingCart className="h-5 w-5" />}
         />
         <StatCard
           title="Total Products"
-          value="1,247"
-          change="3.1% from last month"
-          trend="up"
+          value={(stats?.totalProducts ?? 0).toLocaleString("en-IN")}
           icon={<Package className="h-5 w-5" />}
         />
         <StatCard
-          title="Active Customers"
-          value="3,842"
-          change="2.4% from last month"
-          trend="down"
-          icon={<Users className="h-5 w-5" />}
+          title="Pending Orders"
+          value={(stats?.pendingOrders ?? 0).toLocaleString("en-IN")}
+          icon={<Clock3 className="h-5 w-5" />}
         />
       </div>
 
       {/* Charts Row */}
       <div className="grid gap-4 lg:grid-cols-7">
-        {/* Revenue Line Chart */}
+        {/* Revenue Bar Chart */}
         <Card className="lg:col-span-4">
           <CardHeader>
-            <CardTitle>Revenue Overview</CardTitle>
-            <CardDescription>Monthly revenue and order trends for 2026</CardDescription>
+            <div className="flex items-center justify-between gap-4">
+              <CardTitle>Revenue Overview</CardTitle>
+              <select
+                aria-label="Revenue overview year"
+                value={year}
+                onChange={(event) => setYear(Number(event.target.value))}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+              >
+                {Array.from({ length: 6 }, (_, index) => currentYear - index).map((optionYear) => (
+                  <option key={optionYear} value={optionYear}>{optionYear}</option>
+                ))}
+              </select>
+            </div>
+            <CardDescription>Monthly revenue and order trends for {year}</CardDescription>
           </CardHeader>
           <CardContent>
+            {isRevenueLoading ? (
+              <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">Loading revenue overview...</div>
+            ) : isRevenueError || revenueData.length === 0 ? (
+              <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">No revenue data available for {year}.</div>
+            ) : (
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={revenueData}>
+                <BarChart data={revenueData} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="month"
@@ -270,6 +246,8 @@ const Dashboard = () => {
                   />
                   <YAxis
                     yAxisId="left"
+                    type="number"
+                    domain={[0, "auto"]}
                     tick={{ fontSize: 12 }}
                     tickLine={false}
                     axisLine={false}
@@ -278,34 +256,32 @@ const Dashboard = () => {
                   <YAxis
                     yAxisId="right"
                     orientation="right"
+                    type="number"
+                    domain={[0, "auto"]}
                     tick={{ fontSize: 12 }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip content={<ChartTooltip />} />
-                  <Line
+                  <Bar
                     yAxisId="left"
-                    type="monotone"
                     dataKey="revenue"
                     name="Revenue"
                     stroke="hsl(var(--chart-1))"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    fill="hsl(var(--chart-1))"
+                    radius={[4, 4, 0, 0]}
                   />
-                  <Line
+                  <Bar
                     yAxisId="right"
-                    type="monotone"
                     dataKey="orders"
                     name="Orders"
-                    stroke="hsl(var(--chart-2))"
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    fill="hsl(var(--chart-2))"
+                    radius={[4, 4, 0, 0]}
                   />
-                </LineChart>
+                </BarChart>
               </ResponsiveContainer>
             </div>
+            )}
           </CardContent>
         </Card>
 
@@ -316,6 +292,11 @@ const Dashboard = () => {
             <CardDescription>Distribution of order statuses</CardDescription>
           </CardHeader>
           <CardContent>
+            {isOrderStatusLoading ? (
+              <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">Loading order statuses...</div>
+            ) : isOrderStatusError || orderStatusData.length === 0 ? (
+              <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">No order status data available.</div>
+            ) : (
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -343,6 +324,7 @@ const Dashboard = () => {
                 </PieChart>
               </ResponsiveContainer>
             </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -365,7 +347,15 @@ const Dashboard = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {topProducts.map((product) => (
+                {isTopProductsLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">Loading best selling products...</TableCell>
+                  </TableRow>
+                ) : isTopProductsError || topProducts.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">No best selling products found.</TableCell>
+                  </TableRow>
+                ) : topProducts.map((product) => (
                   <TableRow key={product.name}>
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell className="text-right tabular-nums">{product.sales.toLocaleString()}</TableCell>
@@ -389,41 +379,50 @@ const Dashboard = () => {
                 <TableRow>
                   <TableHead>Order</TableHead>
                   <TableHead>Customer</TableHead>
-                  <TableHead>Product</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recentOrders.map((order) => (
+                {isRecentOrdersLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">Loading recent orders...</TableCell>
+                  </TableRow>
+                ) : isRecentOrdersError ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center text-destructive">Unable to load recent orders</TableCell>
+                  </TableRow>
+                ) : recentOrders.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No recent orders found</TableCell>
+                  </TableRow>
+                ) : recentOrders.map((order) => (
                   <TableRow key={order.id}>
-                    <TableCell className="font-medium">{order.id}</TableCell>
+                    <TableCell className="font-medium">{order.orderNumber}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Avatar className="h-7 w-7">
                           <AvatarFallback className="text-[10px]">
-                            {order.customer
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
+                            {order.customerName.split(" ").map((name) => name[0]).join("").slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-sm font-medium">{order.customer}</p>
-                          <p className="text-xs text-muted-foreground">{order.email}</p>
+                          <p className="text-sm font-medium">{order.customerName}</p>
+                          <p className="text-xs text-muted-foreground">{order.customerEmail}</p>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-[160px] truncate">
-                      {order.product}
-                    </TableCell>
                     <TableCell className="text-right font-medium">
-                      ₹{order.amount.toLocaleString()}
+                      {formatAmount(order.totalAmount, order.currency)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={statusColorMap[order.status] || "outline"}>
-                        {order.status}
+                      <Badge variant={getStatusVariant(order.status)}>
+                        {formatStatus(order.status)}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(order.date).toLocaleDateString("en-IN")}
                     </TableCell>
                   </TableRow>
                 ))}
