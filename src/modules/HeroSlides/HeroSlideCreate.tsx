@@ -95,12 +95,16 @@ export default function HeroSlideCreate() {
     });
 
     const handleUpload = async (file: File) => {
-        setPreview(file);
+        if (isUploading) return;
         setIsUploading(true);
         try {
             const item = await fileApi.uploadSingle(file, "HERO_SLIDE");
             if (item?.fileId) {
+                setPreview(file);
                 setValue("fileId", item.fileId, { shouldValidate: true });
+                if (item.fileUrl) setValue("backgroundImageUrl", item.fileUrl, { shouldValidate: true });
+            } else {
+                toast.error("Failed to upload image");
             }
         } catch {
             toast.error("Failed to upload image");
@@ -156,7 +160,13 @@ export default function HeroSlideCreate() {
 
                 <div className="space-y-2">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Background Image</label>
-                    {localPreview || backgroundImageUrl ? (
+                    {isUploading ? (
+                        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 px-4 py-10">
+                            <Loader2 className="mb-2 h-8 w-8 animate-spin text-primary" />
+                            <p className="text-sm font-medium text-foreground">Uploading...</p>
+                            <p className="mt-1 text-xs text-muted-foreground">Please wait while your image uploads</p>
+                        </div>
+                    ) : localPreview || backgroundImageUrl ? (
                         <div className="relative rounded-lg overflow-hidden border border-border">
                             <img
                                 src={localPreview ?? backgroundImageUrl ?? ""}
@@ -193,18 +203,9 @@ export default function HeroSlideCreate() {
                                     e.target.value = "";
                                 }}
                             />
-                            {isUploading ? (
-                                <>
-                                    <Loader2 className="mb-2 h-8 w-8 animate-spin text-muted-foreground" />
-                                    <p className="text-sm font-medium text-foreground">Uploading...</p>
-                                </>
-                            ) : (
-                                <>
-                                    <Image className="mb-2 h-8 w-8 text-muted-foreground" />
-                                    <p className="text-sm font-medium text-foreground">Drag & drop an image, or click to browse</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">Single image, PNG/JPG/WebP up to 5MB</p>
-                                </>
-                            )}
+                            <Image className="mb-2 h-8 w-8 text-muted-foreground" />
+                            <p className="text-sm font-medium text-foreground">Drag & drop an image, or click to browse</p>
+                            <p className="mt-1 text-xs text-muted-foreground">Single image, PNG/JPG/WebP up to 5MB</p>
                         </label>
                     )}
                     {!(localPreview || backgroundImageUrl) && !isUploading && (
@@ -216,7 +217,7 @@ export default function HeroSlideCreate() {
 
                 <div className="flex justify-end gap-3">
                     <Button type="button" variant="outline" onClick={() => navigate("/hero-slides")}>Cancel</Button>
-                    <Button type="submit" disabled={mutation.isPending} className="min-w-36">
+                    <Button type="submit" disabled={mutation.isPending || isUploading} className="min-w-36">
                         {mutation.isPending ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
