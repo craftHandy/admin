@@ -37,7 +37,7 @@ const productFormSchema = z.object({
   stockStatus: z.string().min(1, "Stock status is required"),
   stockQuantity: z.coerce.number().int().min(0, "Stock quantity is required"),
   featured: z.boolean().default(false),
-  categoryId: z.coerce.number().int().min(0, "Category ID is required"),
+  categoryId: z.coerce.number().int().min(1, "Category is required"),
   images: z.any()
 });
 
@@ -88,10 +88,10 @@ export default function ProductCreate() {
       width: 0,
       depth: 0,
       weight: 0,
-      stockStatus: "IN_STOCK",
+      stockStatus: "",
       stockQuantity: 0,
       featured: false,
-      categoryId: 0,
+      categoryId: "" as unknown as number,
       images: [],
     },
   });
@@ -191,6 +191,10 @@ console.log(watch('materialIds'))
                     name="title"
                     label="Product Title *"
                     placeholder="E.g., Handcrafted Wooden Vase"
+                    onValueChange={(value) => {
+                      const slug = String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "");
+                      setValue("slug", slug, { shouldValidate: true });
+                    }}
                   />
                 </div>
 
@@ -283,6 +287,7 @@ console.log(watch('materialIds'))
                   control={control}
                   name="stockStatus"
                   label="Stock Status *"
+                  placeholder="Select stock status"
                   options={[
                     { value: "IN_STOCK", label: "In Stock" },
                     { value: "LOW_STOCK", label: "Low Stock" },
@@ -294,6 +299,7 @@ console.log(watch('materialIds'))
                   control={control}
                   name="categoryId"
                   label="Category *"
+                  placeholder="Select category"
                   options={categoryOptions}
                 />
 
@@ -343,7 +349,7 @@ console.log(watch('materialIds'))
                       options={materialOptions}
                       selected={field.value ?? []}
                       onChange={field.onChange}
-                      placeholder="Select materials..."
+                      placeholder="Select materials"
                     />
                   </div>
                 )} />
@@ -355,7 +361,7 @@ console.log(watch('materialIds'))
                       options={occasionOptions}
                       selected={field.value ?? []}
                       onChange={field.onChange}
-                      placeholder="Select occasionIds..."
+                      placeholder="Select occasions"
                     />
                   </div>
                 )} />

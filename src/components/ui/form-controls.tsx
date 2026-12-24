@@ -8,6 +8,8 @@ import type {
 } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import * as Select from "@radix-ui/react-select";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 type CommonFieldProps<
     TFieldValues extends FieldValues = FieldValues,
@@ -196,24 +198,29 @@ export function FormSelect<
                             {label}
                         </label>
                     ) : null}
-                    <select
-                        {...field}
-                        disabled={disabled}
-                        value={field.value ?? ""}
-                        onChange={(event) => field.onChange(event.target.value)}
-                        onBlur={field.onBlur}
-                        className={cn(
-                            "flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                            fieldState.error ? "border-destructive!" : "border-border"
-                        )}
-                    >
-                        {placeholder ? <option value="">{placeholder}</option> : null}
-                        {options.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
+                    <Select.Root value={String(field.value ?? "")} onValueChange={field.onChange} disabled={disabled}>
+                        <Select.Trigger onBlur={field.onBlur} className={cn(
+                            "flex h-10 w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                            fieldState.error && "border-destructive!"
+                        )}>
+                            <Select.Value placeholder={placeholder} />
+                            <Select.Icon><ChevronDown className="h-4 w-4 text-muted-foreground" /></Select.Icon>
+                        </Select.Trigger>
+                        <Select.Portal>
+                            <Select.Content position="popper" sideOffset={4} className="z-50 max-h-60 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-border bg-card shadow-md">
+                                <Select.ScrollUpButton className="flex h-6 items-center justify-center"><ChevronUp className="h-4 w-4" /></Select.ScrollUpButton>
+                                <Select.Viewport className="max-h-52 overflow-y-auto p-1">
+                                    {options.map((option) => (
+                                        <Select.Item key={option.value} value={String(option.value)} className="relative flex cursor-pointer items-center rounded-sm px-8 py-2 text-sm outline-none data-[highlighted]:bg-muted">
+                                            <Select.ItemText>{option.label}</Select.ItemText>
+                                            <Select.ItemIndicator className="absolute left-2"><Check className="h-4 w-4" /></Select.ItemIndicator>
+                                        </Select.Item>
+                                    ))}
+                                </Select.Viewport>
+                                <Select.ScrollDownButton className="flex h-6 items-center justify-center"><ChevronDown className="h-4 w-4" /></Select.ScrollDownButton>
+                            </Select.Content>
+                        </Select.Portal>
+                    </Select.Root>
                     {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
                     {fieldState.error ? (
                         <p className="text-xs text-destructive mt-0.5">{fieldState.error.message}</p>
