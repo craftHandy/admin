@@ -85,7 +85,7 @@
 
 import * as Popover from "@radix-ui/react-popover";
 import * as Checkbox from "@radix-ui/react-checkbox";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -160,7 +160,29 @@ export function MultiSelect<
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-left">
             {selected.length === 0 ? <span className="text-muted-foreground">{placeholder}</span> : selected.map((value) => {
               const option = options.find((item) => item.value === value);
-              return <span key={String(value)} className="max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground">{option?.label ?? value}</span>;
+              return (
+                <span
+                  key={String(value)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Remove ${option?.label ?? value}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggle(value);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      toggle(value);
+                    }
+                  }}
+                  className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/70"
+                >
+                  <span className="truncate">{option?.label ?? value}</span>
+                  <X aria-hidden="true" className="h-3 w-3 shrink-0 text-muted-foreground" />
+                </span>
+              );
             })}
           </span>
 
@@ -172,7 +194,7 @@ export function MultiSelect<
         <Popover.Content
           align="start"
           sideOffset={4}
-          className="z-50 w-[var(--radix-popover-trigger-width)] rounded-md border border-border bg-card p-1 shadow-md"
+          className="z-50 max-h-60 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-md border border-border bg-card p-1 shadow-md"
         >
           {options.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
