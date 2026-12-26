@@ -469,13 +469,6 @@ const productFormSchema =
         "Title is required",
       ),
 
-    slug: z
-      .string()
-      .min(
-        1,
-        "Slug is required",
-      ),
-
     price: z
       .coerce
       .number()
@@ -673,11 +666,6 @@ export default function ProductView() {
       ),
     );
 
-  const [
-    isGeneratingSlug,
-    setIsGeneratingSlug,
-  ] = useState(false);
-
   /* ------------------------------------------------------------------------ */
   /*                              Product                                     */
   /* ------------------------------------------------------------------------ */
@@ -829,7 +817,6 @@ export default function ProductView() {
 
       defaultValues: {
         title: "",
-        slug: "",
         price: 0,
         discountPercentage: 0,
         description: "",
@@ -931,6 +918,9 @@ export default function ProductView() {
       data?.categoryId,
       data?.category?.id,
       data?.category?.categoryId,
+      data?.productCategory?.id,
+      data?.productCategoryId,
+      data?.category?.category?.id,
       data?.category,
     );
 
@@ -975,7 +965,6 @@ export default function ProductView() {
 
     return {
       title: data?.title ?? "",
-      slug: data?.slug ?? "",
       price: pickNumber(data?.price),
       discountPercentage: pickNumber(data?.discountPercentage, data?.discount),
       description: data?.description ?? "",
@@ -1031,6 +1020,31 @@ export default function ProductView() {
   ]);
 
   useEffect(() => {
+    if (
+      !product ||
+      !categoryData?.data?.length ||
+      Number(watch("categoryId")) > 0
+    ) {
+      return;
+    }
+
+    const categoryName =
+      typeof product.category === "string"
+        ? product.category
+        : product.category?.categoryName ??
+          product.categoryName ??
+          product.productCategory?.categoryName;
+    if (!categoryName) return;
+
+    const matchingCategory = categoryData.data.find(
+      (item) => item.categoryName?.toLowerCase() === categoryName.toLowerCase(),
+    );
+    if (matchingCategory) {
+      setValue("categoryId", Number(matchingCategory.id), { shouldDirty: false });
+    }
+  }, [product?.id, categoryData, setValue, watch]);
+
+  useEffect(() => {
     if (!product) return;
     if (!materialsResponse && !occasionsResponse) return;
     const next = getFormValues(product);
@@ -1059,61 +1073,6 @@ export default function ProductView() {
 
   const watchImages =
     watch("images") ?? [];
-
-  /* ------------------------------------------------------------------------ */
-  /*                           Slug                                           */
-  /* ------------------------------------------------------------------------ */
-
-  const watchTitle =
-    watch("title");
-
-  const generateSlug =
-    () => {
-      if (
-        !watchTitle?.trim()
-      ) {
-        toast.error(
-          "Please enter a product title first",
-        );
-
-        return;
-      }
-
-      setIsGeneratingSlug(
-        true,
-      );
-
-      const slug =
-        watchTitle
-          .toLowerCase()
-          .trim()
-          .replace(
-            /[^a-z0-9]+/g,
-            "-",
-          )
-          .replace(
-            /(^-|-$)+/g,
-            "",
-          );
-
-      setValue(
-        "slug",
-        slug,
-        {
-          shouldDirty:
-            true,
-
-          shouldValidate:
-            true,
-        },
-      );
-
-      setTimeout(() => {
-        setIsGeneratingSlug(
-          false,
-        );
-      }, 300);
-    };
 
   /* ------------------------------------------------------------------------ */
   /*                              Mutation                                    */
@@ -1214,7 +1173,7 @@ export default function ProductView() {
           data.title,
 
         slug:
-          data.slug,
+          product.slug,
 
         price:
           Number(
@@ -1457,39 +1416,6 @@ export default function ProductView() {
                     name="title"
                     label="Product Title *"
                     placeholder="E.g., Handcrafted Wooden Vase"
-                    disabled={
-                      !isEditing
-                    }
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <div className="mb-1 flex items-center justify-between">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Product Slug *
-                    </label>
-
-                    {isEditing && (
-                      <button
-                        type="button"
-                        onClick={
-                          generateSlug
-                        }
-                        className="text-xs font-medium text-primary hover:underline"
-                      >
-                        {isGeneratingSlug
-                          ? "Generating..."
-                          : "Generate from Title"}
-                      </button>
-                    )}
-                  </div>
-
-                  <FormInput
-                    control={
-                      control
-                    }
-                    name="slug"
-                    placeholder="e.g. handcrafted-wooden-vase"
                     disabled={
                       !isEditing
                     }
