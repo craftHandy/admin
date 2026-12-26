@@ -36,7 +36,7 @@ const productFormSchema = z.object({
   stockQuantity: z.coerce.number().int().min(0, "Stock quantity is required"),
   featured: z.boolean().default(false),
   categoryId: z.coerce.number().int().min(1, "Category is required"),
-  images: z.any()
+  images: z.array(z.any()).min(1, "At least one product image is required"),
 });
 
 type ProductFormValues = z.input<typeof productFormSchema>;
