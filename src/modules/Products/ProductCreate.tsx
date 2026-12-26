@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,7 +21,6 @@ import { useCategoryQuery } from "@/shared/api/query";
 
 const productFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  slug: z.string().min(1, "Slug is required"),
   price: z.coerce.number({error:'price is required.'}).min(1, "price is required.").nonnegative(),
   discountPercentage: z.coerce.number().min(0).max(100).default(0),
   description: z.string().min(1, "Description is required"),
@@ -45,7 +43,6 @@ type ProductFormValues = z.input<typeof productFormSchema>;
 
 export default function ProductCreate() {
   const navigate = useNavigate();
-  const [isGeneratingSlug, setIsGeneratingSlug] = useState(false);
   const { data: categoryData } = useCategoryQuery()
   const categoryOptions = categoryData?.data?.map((item) => ({ label: item?.categoryName, value: item?.id })) ?? []
 
@@ -69,14 +66,12 @@ export default function ProductCreate() {
   const {
     handleSubmit,
     control,
-    setValue,
     watch,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       title: "",
-      slug: "",
       price: 0,
       discountPercentage: 0,
       description: "",
@@ -98,19 +93,6 @@ export default function ProductCreate() {
 console.log({errors})
 console.log(watch('materialIds'))
 
-  const watchTitle = watch("title");
-
-  const generateSlug = () => {
-    if (!watchTitle) return;
-    setIsGeneratingSlug(true);
-    const slug = watchTitle
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)+/g, "");
-    setValue("slug", slug);
-    setTimeout(() => setIsGeneratingSlug(false), 300);
-  };
-
   const mutation = useMutation({
     mutationFn: async (payload: any) => {
       const response = await api.post("/api/v1/admin/product", payload);
@@ -130,7 +112,7 @@ console.log(watch('materialIds'))
   const onSubmit = (data: ProductFormValues) => {
     const payload = {
       title: data.title,
-      slug: data.slug,
+      slug: `product-${crypto.randomUUID()}`,
       price: data.price,
       discountPercentage: data.discountPercentage,
       description: data.description,
@@ -191,30 +173,6 @@ console.log(watch('materialIds'))
                     name="title"
                     label="Product Title *"
                     placeholder="E.g., Handcrafted Wooden Vase"
-                    onValueChange={(value) => {
-                      const slug = String(value).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "");
-                      setValue("slug", slug, { shouldValidate: true });
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-1 md:col-span-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Product Slug *
-                    </label>
-                    <button
-                      type="button"
-                      onClick={generateSlug}
-                      className="text-xs text-primary font-medium hover:underline"
-                    >
-                      {isGeneratingSlug ? "Generating..." : "Generate from Title"}
-                    </button>
-                  </div>
-                  <FormInput
-                    control={control}
-                    name="slug"
-                    placeholder="e.g. handcrafted-wooden-vase"
                   />
                 </div>
 
